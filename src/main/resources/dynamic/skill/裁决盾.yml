@@ -104,7 +104,13 @@
                 split-child-max-bounces: 1
                 # 子代及后续代数使用的载体名称；留空则继承父体 name。
                 split-child-name: '裁决盾小锯轮'
-                 # 分裂方向：Horizontal 保留父体 Y；Flat 强制子代 Y=0；Cone 为原 3D 圆锥。
+                # 子体存活时间规则（秒）：留空 = 每个子体从分裂瞬间计满 lifespan。
+                # 可用变量：lifespan 满时长、remaining 母体分裂时的剩余时间、gen 子体代数（第一代 = 1）。
+                # 公式无运算符优先级，严格从左到右计算，需要优先级请加括号。
+                # 示例：'3' 固定3秒；'remaining' 继承母体剩余；'remaining*0.5' 每代剩余减半；
+                #       'lifespan*(0.8^gen)' 每代递减20%；'lifespan/gen' 按代数均分。
+                split-child-lifespan: ''
+                # 分裂方向：Horizontal 保留父体 Y；Flat 强制子代 Y=0；Cone 为原 3D 圆锥。
                 split-mode: 'Flat'
                 # 初始抛射物碰撞时调用的子技能名称；留空不触发。
                 collision-skill: '裁决盾碰撞'
@@ -121,7 +127,7 @@
                 # 盔甲架或手持物品的显示名称。
                 name: "裁决盾大锯轮"
               children:
-                Damage-u:
+                Damage-ui:
                   type: 'mechanic'
                   data:
                     icon-key: ''
@@ -136,4 +142,3 @@
                     classifier: 'default'
                     # 关闭击退，方便观察反弹和连续命中。
                     knockback: 'False'
-                  children: {}

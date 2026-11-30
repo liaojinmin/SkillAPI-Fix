@@ -31,6 +31,7 @@ import com.sucy.skill.dynamic.DynamicSkill;
 import org.bukkit.entity.LivingEntity;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Applies a flag to each target
@@ -38,6 +39,8 @@ import java.util.List;
 public class RememberTargetsMechanic extends MechanicComponent
 {
     private static final String KEY = "key";
+    /** 全局储存时长（秒），未配置或小于等于 0 表示永久保存 */
+    private static final String SECONDS = "seconds";
 
     @Override
     public String getKey() {
@@ -59,7 +62,21 @@ public class RememberTargetsMechanic extends MechanicComponent
             return false;
         }
         String key = settings.getString(KEY);
-        context.set(caster, key, targets, useGlobalContext);
+        if (!useGlobalContext) {
+            context.set(caster, key, targets, false);
+            return true;
+        }
+        // 兼容手写 seconds: 60 与编辑器生成的 seconds-base / seconds-scale
+        final String raw = settings.getString(SECONDS);
+        final double seconds = raw == null || raw.isEmpty()
+                ? parseValues(context, caster, SECONDS, level, 0.0)
+                : settings.getDouble(SECONDS, 0.0);
+        if (seconds <= 0) {
+            // 永久保存，保持旧行为
+            context.set(caster, key, targets, true);
+        } else {
+            context.set(caster, key, targets, true, (long) (seconds * 1000L), TimeUnit.MILLISECONDS);
+        }
         return true;
     }
 }

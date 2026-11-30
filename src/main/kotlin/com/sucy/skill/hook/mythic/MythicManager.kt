@@ -165,7 +165,7 @@ object MythicManager: Listener {
         if (event.mechanicName.equals("SkSummonLock", true)) {
             event.register(SummonLookMechanic(event.container.configLine, event.config))
         }
-        if (event.mechanicName.equals("SkCrack")) {
+        if (event.mechanicName.equals("SkCrack", true)) {
             event.register(CrackMechanic(event.container.configLine, event.config))
         }
     }

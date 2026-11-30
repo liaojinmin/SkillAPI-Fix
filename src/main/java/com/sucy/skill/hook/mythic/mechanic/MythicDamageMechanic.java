@@ -47,8 +47,9 @@ public class MythicDamageMechanic extends SkillMechanic implements ITargetedEnti
         if (Bukkit.isPrimaryThread()) {
             return sync(data, t);
         } else {
-            SkillAPI.singleton().getLogger().warning("MythicDamageMechanic 禁止异步触发伤害 by "+line);
-            return false;
+            //SkillAPI.singleton().getLogger().warning("MythicDamageMechanic 禁止异步触发伤害 by "+line);
+            Bukkit.getScheduler().runTask(SkillAPI.singleton(), () -> sync(data, t));
+            return true;
 
         }
     }

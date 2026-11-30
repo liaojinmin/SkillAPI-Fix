@@ -30,15 +30,40 @@
 	--bg-2:      #11151c;
 	--panel:     #151a23;
 	--panel-2:   #1a202b;
+	--panel-deep:#161c26;
 	--field:     #0f141c;
 	--border:    #242c39;
 	--border-2:  #33405a;
 	--text:      #e7ebf3;
 	--muted:     #8b95a8;
 	--accent:    #f0a83c;
+	--accent-hi: #ffbf5e;
+	--accent-ink:#221605;
 	--accent-2:  #4c8dff;
 	--ok:        #2fbf71;
 	--danger:    #e5484d;
+
+	/* 派生语义色：按钮 / 信息 / 警示 / 遮罩 / 滚动条 / 组件树 */
+	--btn:            #1e2632;
+	--btn-hover:      #28323f;
+	--info-text:      #bcd9ff;
+	--info-bg:        #1b2c42;
+	--info-bg-hover:  #24405f;
+	--info-border:    #2b4a70;
+	--info-border-hover:#3b5c86;
+	--danger-text:    #ffd9da;
+	--danger-bg:      #3a1b1d;
+	--danger-border:  #58262a;
+	--tab-bg:         #0b0e13;
+	--tab-hover:      #1b2230;
+	--header-bg:      rgba(17, 21, 28, .92);
+	--scrim:          rgba(5, 8, 12, .72);
+	--scroll-thumb:   #2b3546;
+	--scroll-thumb-hover: #3d4a60;
+	--comp-hover:     #1f2733;
+	--comp-selected:  #202a3a;
+	--tree-line:      rgba(126, 154, 204, .55);
+	--code-text:      #cfe0f5;
 
 	--trigger:   #ff7b72;
 	--target:    #3fd07f;
@@ -49,6 +74,56 @@
 	--radius-sm: 8px;
 	--font: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
 	--mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+}
+
+/* --------------------------------------------------------------------------
+   浅色主题：覆盖同一组语义变量
+   -------------------------------------------------------------------------- */
+
+[data-theme='light'] {
+	--bg:        #f2f5fa;
+	--bg-2:      #e9edf4;
+	--panel:     #ffffff;
+	--panel-2:   #f3f5f9;
+	--panel-deep:#e8ecf3;
+	--field:     #f6f8fb;
+	--border:    #d9dfe9;
+	--border-2:  #b9c3d3;
+	--text:      #232a36;
+	--muted:     #66718a;
+	--accent:    #e8930c;
+	--accent-hi: #f5a832;
+	--accent-ink:#3d2703;
+	--accent-2:  #2f6fe0;
+	--ok:        #1e9e58;
+	--danger:    #d4393e;
+
+	--btn:            #e8ecf3;
+	--btn-hover:      #d9e0ea;
+	--info-text:      #1c5cb8;
+	--info-bg:        #e5eefb;
+	--info-bg-hover:  #d2e2f7;
+	--info-border:    #b9d2f2;
+	--info-border-hover:#8fb6ea;
+	--danger-text:    #a02327;
+	--danger-bg:      #fbecec;
+	--danger-border:  #efc3c4;
+	--tab-bg:         #dde3ec;
+	--tab-hover:      #cfd7e3;
+	--header-bg:      rgba(255, 255, 255, .92);
+	--scrim:          rgba(35, 45, 65, .35);
+	--scroll-thumb:   #c2ccdb;
+	--scroll-thumb-hover: #a5b3c7;
+	--comp-hover:     #e9edf4;
+	--comp-selected:  #dfe8fa;
+	--tree-line:      rgba(84, 112, 158, .55);
+	--code-text:      #24344d;
+
+	/* 类型色降饱和，保证白底对比度 */
+	--trigger:   #cf3a31;
+	--target:    #188a4d;
+	--condition: #2f6fd0;
+	--mechanic:  #7f43d6;
 }
 
 /* --------------------------------------------------------------------------
@@ -104,7 +179,7 @@ hr {
 /* 滚动条 */
 * {
 	scrollbar-width: thin;
-	scrollbar-color: #2b3546 transparent;
+	scrollbar-color: var(--scroll-thumb) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -117,14 +192,14 @@ hr {
 }
 
 ::-webkit-scrollbar-thumb {
-	background: #2b3546;
+	background: var(--scroll-thumb);
 	border: 2px solid transparent;
 	background-clip: padding-box;
 	border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-	background: #3d4a60;
+	background: var(--scroll-thumb-hover);
 	background-clip: padding-box;
 }
 
@@ -136,31 +211,78 @@ hr {
 	display: flex;
 	align-items: center;
 	gap: 18px;
-	padding: 10px 16px;
-	background: var(--bg-2);
+	padding: 9px 18px;
+	background: linear-gradient(180deg, var(--panel-deep) 0%, var(--bg-2) 100%);
 	border-bottom: 1px solid var(--border);
+	box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+}
+
+/* 标签页与操作区之间的分隔 */
+.modeTabs {
+	margin-left: 4px;
+}
+
+.appActions::before {
+	content: '';
+	align-self: center;
+	width: 1px;
+	height: 20px;
+	background: var(--border);
+}
+
+/* 品牌锁标：Logo 图标 + 渐变字标 + 版本胶囊 */
+.brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	user-select: none;
+}
+
+.brandLogo {
+	display: block;
+	width: 34px;
+	height: 34px;
+	filter: drop-shadow(0 2px 6px rgba(240, 168, 60, .28));
+	transition: transform .18s ease, filter .18s ease;
+}
+
+.brand:hover .brandLogo {
+	transform: scale(1.06) rotate(-3deg);
+	filter: drop-shadow(0 3px 10px rgba(240, 168, 60, .45));
+}
+
+.brandText {
+	display: flex;
+	align-items: center;
+	gap: 9px;
 }
 
 .brand h1 {
 	font: 700 20px 'Sertig-Web', var(--font);
 	letter-spacing: .6px;
-	color: var(--accent);
 	white-space: nowrap;
+	background: linear-gradient(90deg, var(--accent-hi) 0%, var(--accent) 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
 }
 
-.brand h1 span {
-	margin-left: 8px;
-	font-size: 14px;
-	font-weight: 400;
-	letter-spacing: 0;
-	color: var(--muted);
+.brandBadge {
+	padding: 2px 9px;
+	font: 700 10px var(--font);
+	letter-spacing: .1em;
+	color: var(--accent);
+	background: rgba(240, 168, 60, .1);
+	border: 1px solid rgba(240, 168, 60, .38);
+	border-radius: 999px;
+	white-space: nowrap;
 }
 
 .modeTabs {
 	display: flex;
 	gap: 4px;
 	padding: 4px;
-	background: #0b0e13;
+	background: var(--tab-bg);
 	border: 1px solid var(--border);
 	border-radius: 999px;
 }
@@ -177,12 +299,12 @@ hr {
 
 .tab:hover {
 	color: var(--text);
-	background: #1b2230;
+	background: var(--tab-hover);
 }
 
 .tabActive,
 .tabActive:hover {
-	color: #221605;
+	color: var(--accent-ink);
 	background: var(--accent);
 }
 
@@ -197,7 +319,7 @@ hr {
 	padding: 0 16px;
 	font: 600 14px var(--font);
 	color: var(--text);
-	background: #1e2632;
+	background: var(--btn);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-sm);
 	cursor: pointer;
@@ -205,25 +327,25 @@ hr {
 }
 
 .ioButton:hover {
-	background: #27313f;
+	background: var(--btn-hover);
 	border-color: var(--border-2);
 }
 
 .ioButton.primary {
-	color: #221605;
+	color: var(--accent-ink);
 	background: var(--accent);
 	border-color: var(--accent);
 }
 
 .ioButton.primary:hover {
-	background: #ffbf5e;
-	border-color: #ffbf5e;
+	background: var(--accent-hi);
+	border-color: var(--accent-hi);
 }
 
 .ioButton.danger {
-	color: #ffd9da;
-	background: #3a1b1d;
-	border-color: #58262a;
+	color: var(--danger-text);
+	background: var(--danger-bg);
+	border-color: var(--danger-border);
 }
 
 .ioButton.danger:hover {
@@ -241,18 +363,32 @@ hr {
 	overflow: hidden;
 }
 
+/* 左侧列表栏宽度由 --list-w 控制，折叠时收窄为窄栏（54px），
+   释放的宽度由主编辑区与 YAML 预览自动瓜分 */
+#skills,
+#classes {
+	--list-w: 258px;
+}
+
 #skills {
 	display: grid;
-	grid-template-columns: 258px minmax(0, 1fr) auto auto;
+	grid-template-columns: var(--list-w) minmax(0, 1fr) auto auto;
 	height: 100%;
 	position: relative;
+	transition: grid-template-columns .2s ease;
 }
 
 #classes {
 	display: none;
-	grid-template-columns: 258px minmax(0, 1fr);
+	grid-template-columns: var(--list-w) minmax(0, 1fr);
 	height: 100%;
 	position: relative;
+	transition: grid-template-columns .2s ease;
+}
+
+#skills.listCollapsed,
+#classes.listCollapsed {
+	--list-w: 54px;
 }
 
 /* 左侧列表 */
@@ -265,6 +401,10 @@ hr {
 }
 
 .paneTitle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
 	padding: 11px 14px;
 	font-size: 13px;
 	font-weight: 700;
@@ -272,6 +412,68 @@ hr {
 	text-transform: uppercase;
 	color: var(--muted);
 	border-bottom: 1px solid var(--border);
+}
+
+/* 列表栏折叠按钮：CSS 绘制的尖角箭头，折叠态指向右侧 */
+.listToggle {
+	flex: 0 0 auto;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	color: var(--muted);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: background-color .15s, color .15s, border-color .15s;
+}
+
+.listToggle:hover {
+	color: var(--text);
+	background: var(--btn);
+	border-color: var(--border);
+}
+
+.listToggle::before {
+	content: '';
+	display: block;
+	width: 7px;
+	height: 7px;
+	margin: 0 auto;
+	border-style: solid;
+	border-width: 2px 2px 0 0;
+	transform: rotate(-135deg);
+}
+
+/* 折叠态：窄栏内只保留箭头按钮 + 竖排标题 */
+#skills.listCollapsed .paneTitle,
+#classes.listCollapsed .paneTitle {
+	flex-direction: column;
+	padding: 10px 0;
+	border-bottom-color: transparent;
+}
+
+#skills.listCollapsed .listToggle,
+#classes.listCollapsed .listToggle {
+	order: -1;
+	margin-bottom: 10px;
+}
+
+#skills.listCollapsed .listToggle::before,
+#classes.listCollapsed .listToggle::before {
+	transform: rotate(45deg);
+}
+
+#skills.listCollapsed .paneTitleText,
+#classes.listCollapsed .paneTitleText {
+	writing-mode: vertical-rl;
+	letter-spacing: .3em;
+	font-size: 12px;
+}
+
+#skills.listCollapsed #skillList,
+#classes.listCollapsed #classList {
+	display: none;
 }
 
 #skillList,
@@ -299,7 +501,7 @@ hr {
 
 #skillList option:checked,
 #classList option:checked {
-	color: #221605;
+	color: var(--accent-ink);
 	background: var(--accent);
 }
 
@@ -319,7 +521,7 @@ hr {
 	align-items: center;
 	gap: 12px;
 	padding: 11px 14px;
-	background: rgba(17, 21, 28, .92);
+	background: var(--header-bg);
 	backdrop-filter: blur(8px);
 	border-bottom: 1px solid var(--border);
 }
@@ -361,7 +563,7 @@ hr {
 	padding: 7px 13px;
 	font: 600 13px var(--font);
 	color: var(--text);
-	background: #1e2632;
+	background: var(--btn);
 	border: 1px solid var(--border);
 	border-radius: 999px;
 	cursor: pointer;
@@ -369,18 +571,18 @@ hr {
 }
 
 .paneHeaderActions h6:hover {
-	background: #28323f;
+	background: var(--btn-hover);
 	border-color: var(--border-2);
 }
 
 #saveSkill {
-	color: #bcd9ff;
-	background: #1b2c42;
-	border-color: #2b4a70;
+	color: var(--info-text);
+	background: var(--info-bg);
+	border-color: var(--info-border);
 }
 
 #saveSkill:hover {
-	background: #24405f;
+	background: var(--info-bg-hover);
 }
 
 #builderContent {
@@ -388,15 +590,15 @@ hr {
 }
 
 .paneHeaderActions h6.cancelButton {
-	color: #ffb4b6;
-	background: #2a1618;
-	border-color: #4a2226;
+	color: var(--danger-text);
+	background: var(--danger-bg);
+	border-color: var(--danger-border);
 }
 
 .paneHeaderActions h6.cancelButton:hover {
 	color: #fff;
-	background: #462025;
-	border-color: #6b3036;
+	background: var(--danger);
+	border-color: var(--danger);
 }
 
 #builderContent:empty::after {
@@ -450,6 +652,237 @@ hr {
 	width: auto;
 	max-width: none;
 	border-left: 0;
+}
+
+/* 主题切换按钮（太阳 / 月亮矢量图标） */
+#themeToggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	color: var(--muted);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	transition: color .15s, background-color .15s, border-color .15s;
+}
+
+#themeToggle:hover {
+	color: var(--text);
+	background: var(--btn);
+	border-color: var(--border);
+}
+
+#themeToggle svg {
+	width: 17px;
+	height: 17px;
+}
+
+#themeToggle .iconMoon {
+	display: none;
+}
+
+[data-theme='light'] #themeToggle .iconSun {
+	display: none;
+}
+
+[data-theme='light'] #themeToggle .iconMoon {
+	display: block;
+}
+
+/* --------------------------------------------------------------------------
+   YAML 源码预览
+   --------------------------------------------------------------------------
+   默认隐藏；打开后作为当前标签页的网格列常驻显示，
+   空间不足时（JS 判定）切换为 .floating 悬浮在视口右侧，需手动关闭。
+   -------------------------------------------------------------------------- */
+
+.yamlPane {
+	display: none;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--panel);
+	border-left: 1px solid var(--border);
+	box-shadow: -14px 0 32px rgba(0, 0, 0, .22);
+}
+
+.yamlPane.open {
+	display: flex;
+}
+
+.yamlPane.floating {
+	position: fixed;
+	top: 76px;
+	right: 18px;
+	bottom: 56px;
+	z-index: 160;
+	width: min(560px, 92vw);
+	border: 1px solid var(--border-2);
+	border-radius: 12px;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, .04),
+		-18px 0 50px rgba(0, 0, 0, .45),
+		0 20px 50px rgba(0, 0, 0, .5);
+	animation: editorPopIn .16s ease both;
+}
+
+.yamlHeader {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex: 0 0 auto;
+	padding: 9px 12px;
+	background: var(--bg-2);
+	border-bottom: 1px solid var(--border);
+}
+
+/* 预览列左侧的拖拽条：默认隐藏，分栏模式下由 JS 显示 */
+.yamlResizer {
+	display: none;
+	position: relative;
+	width: 6px;
+	cursor: col-resize;
+	background: var(--border);
+	transition: background-color .15s;
+}
+
+/* 扩大可抓取范围，同时不占用布局宽度 */
+.yamlResizer::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -3px;
+	right: -3px;
+}
+
+.yamlResizer:hover,
+.yamlResizer.active {
+	background: var(--accent-2);
+}
+
+.yamlTitle {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.yamlTitle h6 {
+	font: 700 13px var(--font);
+	color: var(--text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.yamlMeta {
+	font-size: 11.5px;
+	font-weight: 400;
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.yamlActions {
+	display: flex;
+	gap: 6px;
+	margin-left: auto;
+}
+
+.yamlButton {
+	height: 26px;
+	padding: 0 10px;
+	font: 600 12px var(--font);
+	color: var(--text);
+	background: var(--btn);
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	cursor: pointer;
+	transition: background-color .15s, border-color .15s, color .15s;
+}
+
+.yamlButton:hover {
+	background: var(--btn-hover);
+	border-color: var(--border-2);
+}
+
+.yamlButton.close {
+	color: var(--danger-text);
+	background: var(--danger-bg);
+	border-color: var(--danger-border);
+}
+
+.yamlButton.close:hover {
+	color: #fff;
+	background: var(--danger);
+	border-color: var(--danger);
+}
+
+.yamlCode {
+	flex: 1 1 auto;
+	min-height: 0;
+	margin: 0;
+	padding: 12px 14px 18px;
+	overflow: auto;
+	font: 12.5px/1.62 var(--mono);
+	color: var(--code-text);
+	white-space: pre;
+	tab-size: 2;
+	background:
+		linear-gradient(180deg, rgba(76, 141, 255, .04), transparent 120px),
+		var(--field);
+}
+
+/* YAML 语法高亮
+   记号分类与 Notepad++ 默认的 YAML 高亮一致（键 / 字符串 / 数字 / 关键字 /
+   注释 / 运算符 / 锚点 / 文档标记），色值按深色界面调亮 */
+.yamlCode .yaml-key      { color: #e8837c; }  /* 键名           · Npp IDENTIFIER（红） */
+.yamlCode .yaml-string   { color: #9ecbff; }  /* 引号字符串      · Npp TEXT */
+.yamlCode .yaml-number   { color: #f0a83c; }  /* 数字           · Npp NUMBER（橙） */
+.yamlCode .yaml-keyword  { color: #4ec9b0; }  /* true/false/null · Npp KEYWORD */
+.yamlCode .yaml-comment  { color: #6a9955; }  /* 注释           · Npp COMMENT（绿） */
+.yamlCode .yaml-operator { color: #8b95a8; }  /* : - [ ] { } , | · Npp OPERATOR */
+.yamlCode .yaml-reference{ color: #e2c08d; }  /* &锚点 *别名 !标签 · Npp REFERENCE */
+.yamlCode .yaml-document {                     /* --- / ...      · Npp DOCUMENT */
+	color: #7ba7e0;
+	font-weight: 700;
+}
+
+/* 浅色主题下的 YAML 高亮配色（使用更深的色值保证白底对比度） */
+[data-theme='light'] .yamlCode .yaml-key      { color: #a02318; }
+[data-theme='light'] .yamlCode .yaml-string   { color: #0b5cad; }
+[data-theme='light'] .yamlCode .yaml-number   { color: #a35d00; }
+[data-theme='light'] .yamlCode .yaml-keyword  { color: #0a7d63; }
+[data-theme='light'] .yamlCode .yaml-comment  { color: #4a7d1e; }
+[data-theme='light'] .yamlCode .yaml-operator { color: #5a6b85; }
+[data-theme='light'] .yamlCode .yaml-reference{ color: #8a6210; }
+[data-theme='light'] .yamlCode .yaml-document { color: #2c5fa3; }
+
+/* 工具栏中的预览按钮处于打开状态时的强调样式 */
+.ioButton.active {
+	color: var(--info-text);
+	background: var(--info-bg);
+	border-color: var(--info-border);
+}
+
+.ioButton.active:hover {
+	background: var(--info-bg-hover);
+	border-color: var(--info-border-hover);
+}
+
+/* 键盘操作的焦点态 */
+.ioButton:focus-visible,
+.yamlButton:focus-visible,
+.paneHeaderActions h6:focus-visible,
+.optionGrid h5:focus-visible,
+.builderButton:focus-visible {
+	outline: none;
+	border-color: var(--accent-2);
+	box-shadow: 0 0 0 3px rgba(76, 141, 255, .22);
 }
 
 /* --------------------------------------------------------------------------
@@ -570,13 +1003,41 @@ hr {
 
 #skillForm .multilist:hover,
 #classForm .multilist:hover {
-	background: #243044;
+	background: var(--btn-hover);
 }
 
 .grayed {
 	color: var(--muted) !important;
 	font-size: 13px;
 	font-weight: 400;
+}
+
+/* 表单内的说明块（NoteValue）：只显示写法参考，不产生配置项 */
+#skillForm .formNote,
+#classForm .formNote {
+	margin: 8px 0 0;
+	padding: 9px 11px;
+	font-size: 12.5px;
+	line-height: 1.7;
+	color: var(--muted);
+	background: rgba(76, 141, 255, .07);
+	border-left: 3px solid rgba(76, 141, 255, .38);
+	border-radius: 6px;
+}
+
+#skillForm .formNote b,
+#classForm .formNote b {
+	color: var(--text);
+}
+
+#skillForm .formNote code,
+#classForm .formNote code {
+	padding: 1px 4px;
+	font-family: var(--mono);
+	font-size: 12px;
+	color: var(--accent);
+	background: rgba(240, 168, 60, .12);
+	border-radius: 4px;
 }
 
 #attribute-label {
@@ -594,9 +1055,9 @@ hr {
 	padding: 11px 0;
 	text-align: center;
 	font: 600 14px var(--font);
-	color: #bcd9ff;
-	background: #1b2c42;
-	border: 1px solid #2b4a70;
+	color: var(--info-text);
+	background: var(--info-bg);
+	border: 1px solid var(--info-border);
 	border-radius: var(--radius-sm);
 	cursor: pointer;
 	transition: background-color .15s, border-color .15s, color .15s;
@@ -604,14 +1065,14 @@ hr {
 
 #skillForm h5:hover,
 #classForm h5:hover {
-	background: #24405f;
+	background: var(--info-bg-hover);
 }
 
 #skillForm h5.cancelButton,
 #classForm h5.cancelButton {
-	color: #ffd9da;
-	background: #3a1b1d;
-	border-color: #58262a;
+	color: var(--danger-text);
+	background: var(--danger-bg);
+	border-color: var(--danger-border);
 }
 
 #skillForm h5.cancelButton:hover,
@@ -643,7 +1104,7 @@ hr {
 	inset: 0;
 	z-index: 20;
 	padding: 28px;
-	background: rgba(5, 8, 12, .72);
+	background: var(--scrim);
 	backdrop-filter: blur(3px);
 	overflow: auto;
 }
@@ -652,7 +1113,7 @@ hr {
 	max-width: 980px;
 	margin: 0 auto;
 	padding: 24px 26px 26px;
-	background: linear-gradient(180deg, #1a202b 0%, #151a23 100%);
+	background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%);
 	border: 1px solid var(--border);
 	border-radius: 14px;
 	box-shadow:
@@ -665,7 +1126,7 @@ hr {
 	font-size: 15px;
 	font-weight: 700;
 	letter-spacing: .05em;
-	color: #aab7cb;
+	color: var(--muted);
 }
 
 .chooserCard h4:first-of-type {
@@ -702,7 +1163,7 @@ hr {
 	padding: 9px 16px;
 	font: 600 13.5px/1.4 var(--font);
 	color: var(--text);
-	background: #1e2632;
+	background: var(--btn);
 	border: 1px solid var(--border);
 	border-radius: 999px;
 	cursor: pointer;
@@ -710,19 +1171,19 @@ hr {
 }
 
 .optionGrid h5:hover {
-	color: #221605;
+	color: var(--accent-ink);
 	background: var(--accent);
 	border-color: var(--accent);
 }
 
 .optionGrid h5.premium {
-	color: #9fc8ff;
-	border-color: #2b4a70;
-	background: #182636;
+	color: var(--info-text);
+	border-color: var(--info-border);
+	background: var(--info-bg);
 }
 
 .optionGrid h5.premium:hover {
-	color: #221605;
+	color: var(--accent-ink);
 	background: var(--accent);
 	border-color: var(--accent);
 }
@@ -744,8 +1205,8 @@ hr {
 	overflow: hidden;
 	background:
 		radial-gradient(130% 120% at 0% 0%, rgba(240, 168, 60, .16), rgba(240, 168, 60, 0) 58%),
-		linear-gradient(180deg, #273242 0%, #1d2532 36%, #161c26 74%, #12171f 100%);
-	border: 1px solid #3b4a62;
+		linear-gradient(180deg, var(--panel-2) 0%, var(--panel-deep) 100%);
+	border: 1px solid var(--border-2);
 	border-radius: 12px;
 	box-shadow:
 		inset 0 1px 0 rgba(255, 255, 255, .07),
@@ -768,7 +1229,7 @@ hr {
 	font-size: 15px;
 	font-weight: 700;
 	letter-spacing: .02em;
-	color: #ffd08d;
+	color: var(--accent);
 	text-shadow: 0 1px 0 rgba(0, 0, 0, .45);
 	background: linear-gradient(180deg, rgba(240, 168, 60, .22), rgba(240, 168, 60, .05));
 	border-bottom: 1px solid rgba(240, 168, 60, .26);
@@ -780,7 +1241,7 @@ hr {
 	padding: 12px 16px 14px;
 	font-size: 14px;
 	line-height: 1.72;
-	color: #dbe2ef;
+	color: var(--text);
 	white-space: pre-wrap;
 	background: linear-gradient(180deg, rgba(255, 255, 255, .025), rgba(0, 0, 0, .14));
 }
@@ -792,9 +1253,9 @@ hr {
 	padding: 11px 0;
 	text-align: center;
 	font: 600 14px var(--font);
-	color: #ffd9da;
-	background: #3a1b1d;
-	border: 1px solid #58262a;
+	color: var(--danger-text);
+	background: var(--danger-bg);
+	border: 1px solid var(--danger-border);
 	border-radius: var(--radius-sm);
 	cursor: pointer;
 	transition: background-color .15s;
@@ -808,7 +1269,7 @@ hr {
 
 /* 组件树中的删除按钮复用 .cancelButton */
 .cancelButton {
-	color: #ffd9da;
+	color: var(--danger-text);
 }
 
 /* --------------------------------------------------------------------------
@@ -845,7 +1306,7 @@ hr {
 	align-items: center;
 	justify-content: center;
 	padding: 24px;
-	background: rgba(5, 8, 12, .72);
+	background: var(--scrim);
 	backdrop-filter: blur(3px);
 	animation: editorFadeIn .14s ease both;
 }
@@ -899,20 +1360,25 @@ hr {
 }
 
 .toast {
-	padding: 10px 15px;
-	font: 600 13px var(--font);
+	padding: 14px 20px;
+	font: 600 15px var(--font);
 	color: var(--text);
-	background: #1e2632;
+	background: linear-gradient(180deg, var(--btn-hover) 0%, var(--btn) 100%);
 	border: 1px solid var(--border-2);
-	border-left: 3px solid var(--ok);
-	border-radius: 8px;
-	box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
-	animation: editorPopIn .18s ease both;
+	border-left: 4px solid var(--ok);
+	border-radius: 10px;
+	box-shadow: 0 16px 42px rgba(0, 0, 0, .55);
+	animation: editorSlideIn .22s ease both;
 	transition: opacity .4s ease, transform .4s ease;
 }
 
 .toast.warn {
 	border-left-color: var(--accent);
+}
+
+@keyframes editorSlideIn {
+	from { opacity: 0; transform: translateX(28px); }
+	to   { opacity: 1; transform: translateX(0); }
 }
 
 .toast.out {
@@ -939,7 +1405,7 @@ hr {
 .legal a {
 	margin: 0;
 	font: 12px/19px 'Microsoft YaHei', var(--font);
-	color: #6b7488;
+	color: var(--muted);
 }
 
 .legal a:hover {
@@ -973,8 +1439,9 @@ hr {
    -------------------------------------------------------------------------- */
 
 @media screen and (max-width: 1080px) {
-	#skills {
-		grid-template-columns: 214px minmax(0, 1fr) auto auto;
+	#skills,
+	#classes {
+		--list-w: 214px;
 	}
 
 	/* 窄屏下属性表单改为覆盖式抽屉（职业表单保持原布局） */

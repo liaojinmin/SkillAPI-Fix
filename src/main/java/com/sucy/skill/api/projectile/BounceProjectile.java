@@ -5,6 +5,8 @@ import com.sucy.skill.api.event.BounceProjectileCollisionEvent;
 import com.sucy.skill.api.event.BounceProjectileEndEvent;
 import com.sucy.skill.api.event.BounceProjectileSplitEvent;
 import com.sucy.skill.api.skills.SkillContext;
+import com.sucy.skill.data.formula.Formula;
+import com.sucy.skill.data.formula.value.CustomValue;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -110,6 +112,29 @@ public class BounceProjectile extends CarrierProjectile {
      */
     private static final String KEY_SPLIT_REPEAT = "split-repeat";
 
+    /**
+     * 子体存活时间规则（秒）。
+     *
+     * <p>留空表示沿用既有行为：子体按配置的 lifespan 重新计满时长。
+     * 否则按公式求值，可用变量：
+     * <ul>
+     *     <li>{@code lifespan} - 本组件配置的存活时间（秒）</li>
+     *     <li>{@code remaining} - 母体分裂瞬间的剩余存活时间（秒）</li>
+     *     <li>{@code gen} - 子体代数，第一代子体为 1</li>
+     * </ul>
+     * 公式引擎按从左到右计算且无运算符优先级，需要优先级时必须加括号。</p>
+     */
+    private static final String KEY_SPLIT_CHILD_LIFESPAN = "split-child-lifespan";
+
+    /** 存活时间的配置键，用于读取本组件配置的满时长。 */
+    private static final String KEY_LIFESPAN = "lifespan";
+
+    /** 子体存活时间下限（秒）：1 tick，避免公式出错时出现不落的弹体。 */
+    private static final double MIN_CHILD_LIFESPAN = 0.05;
+
+    /** 子体存活时间上限（秒），防止误配置导致长期驻留的载体。 */
+    private static final double MAX_CHILD_LIFESPAN = 600.0;
+
     private static final String DEFAULT_BOUNCE_BLOCKS =
             "STONE,COBBLESTONE,OBSIDIAN,IRON_BLOCK,DIAMOND_BLOCK,GOLD_BLOCK,EMERALD_BLOCK";
 
@@ -169,6 +194,9 @@ public class BounceProjectile extends CarrierProjectile {
     private final String splitChildName;
     private final String splitChildGermEffect;
     private final boolean splitRepeat;
+
+    /** 子体存活时间公式，null 表示未配置（沿用完整 lifespan）。 */
+    private final Formula splitChildLifespanFormula;
 
     private boolean hitAllies;
     private boolean hitEnemies = true;
@@ -267,6 +295,8 @@ public class BounceProjectile extends CarrierProjectile {
         String childGermEffect = this.settings.getString(KEY_SPLIT_CHILD_GERM_EFFECT, "");
         this.splitChildName = childName == null || childName.isEmpty() ? null : childName;
         this.splitChildGermEffect = childGermEffect == null || childGermEffect.isEmpty() ? null : childGermEffect;
+        this.splitChildLifespanFormula = parseChildLifespanFormula(
+                this.settings.getString(KEY_SPLIT_CHILD_LIFESPAN, ""));
 
         this.constructed = true;
         if (this.pendingEndReason != null) {
@@ -743,6 +773,7 @@ public class BounceProjectile extends CarrierProjectile {
             child.setCallback(projectileCallback);
             child.setBounceCallback(lifecycleCallback);
             child.setVelocity(direction.clone().multiply(childSpeed));
+            applyChildLifespan(child);
             if (child.isValid()) {
                 children.add(child);
             }
@@ -765,6 +796,58 @@ public class BounceProjectile extends CarrierProjectile {
             lifecycleCallback.onSplit(event);
         }
         return true;
+    }
+
+    /**
+     * Parses the child lifespan rule. Returns null for an empty setting so the
+     * legacy behaviour (children count down a full lifespan) is preserved, and
+     * also returns null for malformed formulas so a typo cannot break splitting.
+     */
+    private static Formula parseChildLifespanFormula(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            Formula formula = new Formula(
+                    raw,
+                    new CustomValue("lifespan"),
+                    new CustomValue("remaining"),
+                    new CustomValue("gen")
+            );
+            return formula.isValid() ? formula : null;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    /**
+     * Overrides a child's lifespan using the {@code split-child-lifespan} rule.
+     *
+     * <p>Variables: {@code lifespan} (configured seconds), {@code remaining}
+     * (parent's remaining seconds at the moment of splitting) and {@code gen}
+     * (1 for the first child generation). Results are clamped to one tick so a
+     * bad formula cannot spawn projectiles that never expire.</p>
+     */
+    private void applyChildLifespan(BounceProjectile child) {
+        if (splitChildLifespanFormula == null) {
+            return;
+        }
+
+        double lifespan = Math.max(0.0, this.settings.getDouble(KEY_LIFESPAN, 2.0));
+        double remaining = Math.max(0.0, this.life / 20.0);
+
+        double seconds;
+        try {
+            seconds = splitChildLifespanFormula.compute(lifespan, remaining, child.getGeneration());
+        } catch (Exception ex) {
+            return;
+        }
+        if (!Double.isFinite(seconds)) {
+            return;
+        }
+
+        seconds = Math.min(MAX_CHILD_LIFESPAN, Math.max(MIN_CHILD_LIFESPAN, seconds));
+        child.life = Math.max(1, (int) Math.round(seconds * 20.0));
     }
 
     /**

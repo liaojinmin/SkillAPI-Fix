@@ -1,16 +1,47 @@
-var hoverSpace;
-
 var DAMAGE_TYPES = [ 'Block Explosion', 'Contact', 'Cramming', 'Dragon Breath', 'Drowning', 'Entity Attack', 'Entity Explosion', 'Fall', 'Falling Block', 'Fire', 'Fire Tick', 'Fly Into Wall', 'Hot Floor', 'Lava', 'Lightning', 'Magic', 'Melting', 'Poison', 'Projectile', 'Starvation', 'Suffocation', 'Suicide', 'Thorns', 'Void', 'Wither' ];
 
 function canDrop(thing, target) {
     if (thing === target) return false;
-    
+
     var temp = target;
     while (temp.parentNode) {
         temp = temp.parentNode;
         if (temp === thing) return false;
     }
     return true;
+}
+
+/* --------------------------------------------------------------------------
+   现代化 SVG 图标按钮（替代旧 PNG 背景按钮）
+   -------------------------------------------------------------------------- */
+
+var SVG_STROKE_ATTRS = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+
+var ICON_EYE = '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/>';
+var ICON_EYE_OFF = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="1" y1="1" x2="23" y2="23"/>';
+var ICON_COPY = '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
+var ICON_TRASH = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>';
+var ICON_CHEVRON_UP = '<path d="M18 15l-6-6-6 6"/>';
+var ICON_CHEVRON_DOWN = '<path d="M6 9l6 6 6-6"/>';
+var ICON_GRIP = '<circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>';
+
+function svgIcon(inner) {
+    return '<svg viewBox="0 0 24 24" ' + SVG_STROKE_ATTRS + '>' + inner + '</svg>';
+}
+
+/**
+ * 创建一枚 SVG 图标按钮
+ *
+ * @param {string} title      - 悬停提示
+ * @param {string} iconInner  - SVG 内部元素（路径等）
+ * @param {string} extraClass - 附加类名（可选）
+ */
+function createIconButton(title, iconInner, extraClass) {
+    var btn = document.createElement('div');
+    btn.title = title;
+    btn.className = 'builderButton smallButton' + (extraClass ? ' ' + extraClass : '');
+    btn.innerHTML = svgIcon(iconInner);
+    return btn;
 }
 
 /**
@@ -327,17 +358,17 @@ Component.prototype.createBuilderHTML = function(target)
     if (this.type !== Type.TRIGGER) {
         div.draggable = true;
         div.ondragstart = this.drag;
+        div.ondragend = this.dragEnd;
     }
     div.ondrop = this.drop;
-    if (this.container) {
-        div.ondragover = this.allowDrop;
-    }
+    // 前插 / 后插需要每张卡片都能响应 dragover，不再限于容器组件
+    div.ondragover = this.allowDrop;
 
     // 拖拽手柄（仅提示可拖动，实际拖动仍由整张卡片承担）
     if (this.type !== Type.TRIGGER) {
         var grip = document.createElement('span');
         grip.className = 'dragGrip';
-        grip.textContent = '⋮⋮';
+        grip.innerHTML = svgIcon(ICON_GRIP);
         grip.title = '拖动调整位置';
         div.appendChild(grip);
     }
@@ -372,19 +403,18 @@ Component.prototype.createBuilderHTML = function(target)
         });
         div.appendChild(add);
 
-        var vision = document.createElement('div');
-        vision.title = '隐藏组件';
-        vision.className = 'builderButton smallButton';
-        vision.style.background = 'url("editor/img/eye.png") no-repeat center #222';
+        var vision = createIconButton('隐藏 / 显示子组件', ICON_EYE);
         vision.component = this;
         vision.addEventListener('click', function(e) {
             var comp = this.component;
             if (comp.childrenHidden) {
                 comp.childDiv.style.display = 'block';
-                this.style.backgroundImage = 'url("editor/img/eye.png")';
+                this.innerHTML = svgIcon(ICON_EYE);
+                this.title = '隐藏 / 显示子组件';
             } else {
                 comp.childDiv.style.display = 'none';
-                this.style.backgroundImage = 'url("editor/img/eyeShaded.png")';
+                this.innerHTML = svgIcon(ICON_EYE_OFF);
+                this.title = '已隐藏子组件';
             }
             comp.childrenHidden = !comp.childrenHidden;
         });
@@ -392,12 +422,24 @@ Component.prototype.createBuilderHTML = function(target)
         this.childrenHidden = false;
     }
 
+    // 上移 / 下移：同级排序（B①），数据模型与 DOM 同步移动
+    var moveUp = createIconButton('上移', ICON_CHEVRON_UP, 'moveButton');
+    moveUp.component = this;
+    moveUp.addEventListener('click', function(e) {
+        moveComponent(this.component, -1);
+    });
+    div.appendChild(moveUp);
+
+    var moveDown = createIconButton('下移', ICON_CHEVRON_DOWN, 'moveButton');
+    moveDown.component = this;
+    moveDown.addEventListener('click', function(e) {
+        moveComponent(this.component, 1);
+    });
+    div.appendChild(moveDown);
+
     // Add the duplicate button
     if (this.type !== Type.TRIGGER) {
-        var duplicate = document.createElement('div');
-        duplicate.className = 'builderButton smallButton';
-        duplicate.title = '复制';
-        duplicate.style.background = 'url("editor/img/duplicate.png") no-repeat center #222';
+        var duplicate = createIconButton('复制', ICON_COPY);
         duplicate.component = this;
         duplicate.addEventListener('click', function(e) {
             var comp = this.component;
@@ -412,10 +454,7 @@ Component.prototype.createBuilderHTML = function(target)
     }
 
     // Add the remove button
-    var remove = document.createElement('div');
-    remove.title = '删除';
-    remove.className = 'builderButton smallButton cancelButton';
-    remove.style.background = 'url("editor/img/delete.png") no-repeat center #f00';
+    var remove = createIconButton('删除', ICON_TRASH, 'cancelButton');
     remove.component = this;
     remove.addEventListener('click', function(e) {
         var comp = this.component;
@@ -459,8 +498,24 @@ Component.prototype.createBuilderHTML = function(target)
     container.appendChild(childContainer);
     this.childDiv = childContainer;
 
+    // 子区域底部的虚线插入槽（A⑤）：与卡片上的「+ 添加组件」等效，
+    // 作为"把新组件放在这里"的视觉提示
+    if (this.container) {
+        var slot = document.createElement('div');
+        slot.className = 'addSlot';
+        slot.innerHTML = '+ 添加子组件';
+        slot.component = this;
+        slot.addEventListener('click', function(e) {
+            activeComponent = this.component;
+            showSkillPage('componentChooser');
+        });
+        childContainer.appendChild(slot);
+    }
+
     // Append the content
     target.appendChild(container);
+    // 新组件可能落在父级虚线插入槽之后，把槽挪回子区域末尾
+    keepSlotLast(target);
 
     this.html = childContainer;
 
@@ -474,30 +529,93 @@ Component.prototype.createBuilderHTML = function(target)
     }
 };
 
-Component.prototype.allowDrop = function(e) {
-    e.preventDefault();
-    if (hoverSpace) {
-        hoverSpace.classList.remove('dropTarget');
-        hoverSpace.onmouseout = undefined;
+/**
+ * 当前拖拽落点指示（B②）：before 前插 / after 后插 / into 放入
+ */
+var dropIndicator = null;
+
+function clearDropIndicator() {
+    if (!dropIndicator) return;
+    dropIndicator.card.classList.remove('dropBefore', 'dropAfter', 'dropTarget');
+    dropIndicator = null;
+}
+
+/**
+ * 从元素向上找到最近的组件卡片（.component，排除 wrapper / children 容器）
+ */
+function findComponentCard(element) {
+    while (element && element.nodeType === 1) {
+        if (typeof element.className === 'string'
+            && /(^|\s)component(\s|$)/.test(element.className)) {
+            return element;
+        }
+        element = element.parentNode;
     }
-    hoverSpace = e.target;
-    while (hoverSpace.className.indexOf('component') < 0) {
-        hoverSpace = hoverSpace.parentNode;
+    return null;
+}
+
+/**
+ * 在同级列表中移动组件（dir: -1 上移 / 1 下移），数据模型与 DOM 同步
+ */
+function moveComponent(comp, dir) {
+    var list = comp.parent.components;
+    var index = list.indexOf(comp);
+    var newIndex = index + dir;
+    if (index < 0 || newIndex < 0 || newIndex >= list.length) {
+        if (typeof toast === 'function') {
+            toast(dir < 0 ? '已在最上方' : '已在最底部', 'warn');
+        }
+        return;
     }
-    var thing = document.getElementById('dragComponent');
-    if (hoverSpace.id != 'dragComponent' && hoverSpace.parentNode.comp.container && canDrop(thing, hoverSpace)) {
-        hoverSpace.classList.add('dropTarget');
-        hoverSpace.onmouseout = function() {
-            if (!hoverSpace) {
-                this.onmouseout = undefined;
-                return;
-            }
-            hoverSpace.classList.remove('dropTarget');
-            hoverSpace.onmouseout = undefined;
-            hoverSpace = undefined;
+    list.splice(index, 1);
+    list.splice(newIndex, 0, comp);
+
+    var wrapper = comp.html.parentNode;
+    var parentEl = wrapper.parentNode;
+    parentEl.removeChild(wrapper);
+    parentEl.insertBefore(wrapper, parentEl.children[newIndex] || null);
+    keepSlotLast(parentEl);
+}
+
+/**
+ * 子区域底部的虚线插入槽是常驻末尾元素：
+ * 任何向子区域追加/移动节点后调用，确保新组件不会落到槽的后面
+ */
+function keepSlotLast(container) {
+    if (!container) return;
+    for (var node = container.firstElementChild; node; node = node.nextElementSibling) {
+        if (node.className === 'addSlot') {
+            if (node !== container.lastElementChild) container.appendChild(node);
+            break;
         }
     }
-    else hoverSpace = undefined;
+}
+
+Component.prototype.allowDrop = function(e) {
+    e.preventDefault();
+
+    var card = findComponentCard(e.target);
+    if (!card) { clearDropIndicator(); return; }
+
+    var thing = findComponentCard(document.getElementById('dragComponent'));
+    if (!thing || !canDrop(thing.parentNode, card)) { clearDropIndicator(); return; }
+
+    // 按指针在卡片上的纵向位置决定落点：上 1/4 前插、下 1/4 后插、中间放入
+    var rect = card.getBoundingClientRect();
+    var ratio = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.5;
+    var mode;
+    if (ratio < 0.25) mode = 'before';
+    else if (ratio > 0.75) mode = 'after';
+    else if (card.parentNode.comp && card.parentNode.comp.container) mode = 'into';
+    else mode = ratio < 0.5 ? 'before' : 'after';
+
+    if (dropIndicator && dropIndicator.card !== card) clearDropIndicator();
+    if (!dropIndicator) dropIndicator = { card: card, mode: null };
+    if (dropIndicator.mode !== mode) {
+        card.classList.remove('dropBefore', 'dropAfter', 'dropTarget');
+        card.classList.add(mode === 'into' ? 'dropTarget' : 'drop' + mode.charAt(0).toUpperCase() + mode.slice(1));
+        dropIndicator.mode = mode;
+    }
 };
 
 Component.prototype.drag = function(e) {
@@ -509,30 +627,52 @@ Component.prototype.drag = function(e) {
     e.target.id = 'dragComponent';
 };
 
+Component.prototype.dragEnd = function(e) {
+    clearDropIndicator();
+    var dragged = document.getElementById('dragComponent');
+    if (dragged) dragged.id = '';
+};
+
 Component.prototype.drop = function(e) {
-    if (hoverSpace) {
-        hoverSpace.classList.remove('dropTarget');
-        hoverSpace = undefined;
-    }
-
     e.preventDefault();
-    var thing = document.getElementById('dragComponent').parentNode;
-    var target = e.target;
-    while (target.className.indexOf('component') < 0) {
-        target = target.parentNode;
-    }
-    if (target.id == 'dragComponent' || !target.parentNode.comp.container || !canDrop(thing, target)) {
-        return;
-    }
-    var targetComp = target.parentNode.comp;
-    var thingComp = thing.comp;
-    target = target.parentNode.childNodes[1];
-    thing.parentNode.removeChild(thing);
-    target.appendChild(thing);
+    if (!dropIndicator) return;
 
-    thingComp.parent.components.splice(thingComp.parent.components.indexOf(thingComp), 1);
-    thingComp.parent = targetComp;
-    thingComp.parent.components.push(thingComp);
+    var mode = dropIndicator.mode;
+    var card = dropIndicator.card;
+    clearDropIndicator();
+
+    var thing = findComponentCard(document.getElementById('dragComponent'));
+    if (!thing || thing === card) return;
+
+    var thingWrapper = thing.parentNode;
+    var thingComp = thingWrapper.comp;
+    var targetComp = card.parentNode.comp;
+    if (!thingComp || !targetComp || !canDrop(thingWrapper, card)) return;
+
+    // 先从原父级移除（数据模型 + DOM）
+    var oldList = thingComp.parent.components;
+    oldList.splice(oldList.indexOf(thingComp), 1);
+    thingWrapper.parentNode.removeChild(thingWrapper);
+
+    if (mode === 'into') {
+        var childContainer = card.parentNode.childNodes[1];
+        childContainer.appendChild(thingWrapper);
+        keepSlotLast(childContainer);
+        thingComp.parent = targetComp;
+        targetComp.components.push(thingComp);
+    } else {
+        // 前插 / 后插到目标旁边，归属目标的父级
+        var newParent = targetComp.parent;
+        var newList = newParent.components;
+        var targetIndex = newList.indexOf(targetComp);
+        newList.splice(mode === 'before' ? targetIndex : targetIndex + 1, 0, thingComp);
+        thingComp.parent = newParent;
+
+        var targetWrapper = card.parentNode;
+        var parentEl = targetWrapper.parentNode;
+        var ref = mode === 'before' ? targetWrapper : targetWrapper.nextSibling;
+        parentEl.insertBefore(thingWrapper, ref);
+    }
 };
 
 /**
@@ -541,6 +681,11 @@ Component.prototype.drop = function(e) {
  */
 Component.prototype.createFormHTML = function()
 {
+    // 切换编辑对象前，先把上一个组件未确认的修改写回数据
+    if (formOwner !== this && typeof commitFormEdit === 'function') {
+        commitFormEdit();
+    }
+
     var target = document.getElementById('skillForm');
 
     var form = document.createElement('form');
@@ -594,6 +739,7 @@ Component.prototype.createFormHTML = function()
     target.innerHTML = '';
     target.appendChild(form);
     activeComponent = this;
+    formOwner = this;
 
     for (var i = 0; i < this.data.length; i++)
     {
@@ -613,14 +759,13 @@ Component.prototype.update = function()
 }
 
 /**
- * Gets the save string for the component
+ * 生成组件在配置中的键名（如 mechanic-a），并推进全局 saveIndex。
+ * 必须先于 getSaveNode 调用，保持与旧版相同的深度优先编号。
  *
- * @param {string} spacing - spacing to put before the data
+ * @returns {string} 组件键名
  */
-Component.prototype.getSaveString = function(spacing)
+Component.prototype.getSaveKey = function()
 {
-    this.createFormHTML();
-
     var id = '';
     var index = saveIndex;
     while (index > 0 || id.length == 0)
@@ -628,28 +773,46 @@ Component.prototype.getSaveString = function(spacing)
         id += String.fromCharCode((index % 26) + 97);
         index = Math.floor(index / 26);
     }
-    var result = spacing + this.name + '-' + id + ":\n";
     saveIndex++;
+    return this.name + '-' + id;
+}
 
-    result += spacing + "  type: '" + this.type + "'\n";
+/**
+ * 生成组件的配置节点（type / data / children），由 stringifyYAML 统一序列化
+ */
+Component.prototype.getSaveNode = function()
+{
+    this.createFormHTML();
+
+    var node = { type: this.type };
     if (this.data.length > 0)
     {
-        result += spacing + '  data:\n';
+        var data = {};
         for (var i = 0; i < this.data.length; i++)
         {
-            if (!this.data[i].hidden)
-                result += this.data[i].getSaveString(spacing + '    ');
+            if (this.data[i].hidden) continue;
+            var pairs = inputSavePairs(this.data[i]);
+            for (var p = 0; p < pairs.length; p++)
+            {
+                data[pairs[p][0]] = pairs[p][1];
+            }
+        }
+        if (Object.keys(data).length > 0)
+        {
+            node.data = data;
         }
     }
     if (this.components.length > 0)
     {
-        result += spacing + '  children:\n';
+        var children = {};
         for (var j = 0; j < this.components.length; j++)
         {
-            result += this.components[j].getSaveString(spacing + '    ');
+            var child = this.components[j];
+            children[child.getSaveKey()] = child.getSaveNode();
         }
+        node.children = children;
     }
-    return result;
+    return node;
 }
 
 /**
@@ -2244,7 +2407,7 @@ function MechanicDamage()
     this.data.push(new StringValue('分类器', 'classifier', 'default')
         .setTooltip('[仅高级版] 造成的伤害类型，可作为元素伤害或模拟物理伤害')
     );
-    this.data.push(new ListValue('击退', 'true', [ 'True', 'False' ], 'False')
+    this.data.push(new ListValue('击退', 'knockback', [ 'True', 'False' ], 'False')
         .setTooltip('是否击退，准确的来说该攻击是否有攻击源，也就是攻击生物')
     );
 }
@@ -2921,6 +3084,19 @@ function MechanicBounceProjectile()
     this.data.push(new StringValue('子体载体名称', 'split-child-name', '')
         .setTooltip('子代及后续代数使用的载体名称；留空则继承父体的 name。')
     );
+    this.data.push(new StringValue('子体萌芽特效', 'split-child-germ-effect', '')
+        .setTooltip('子代及后续代数载体使用的萌芽特效键；仅在填写了「子体载体名称」时生效，留空表示子代不带萌芽特效（也不会继承父体的 germ_effect）。')
+    );
+    this.data.push(new StringValue('子体存活时间', 'split-child-lifespan', '')
+        .setTooltip('子体存活时间规则（秒）。留空表示沿用「存活时间」的完整时长（每个子体从分裂瞬间重新计满）。可填数字或公式，变量：lifespan 为本组件配置的存活时间，remaining 为母体分裂时的剩余存活时间，gen 为子体代数（第一代子体为 1）。公式按从左到右计算、无运算符优先级，需要优先级请自行加括号，例如 lifespan*(0.8^gen)。')
+    );
+    this.data.push(new NoteValue(
+        '<b>子体存活时间 · 公式参考</b><br>' +
+        '变量：<code>lifespan</code> 本组件配置的存活时间 ｜ <code>remaining</code> 母体分裂时的剩余时间 ｜ <code>gen</code> 子体代数（第一代 = 1）<br>' +
+        '示例：<code>3</code> 固定 3 秒 ｜ <code>remaining</code> 继承母体剩余 ｜ <code>remaining*0.5</code> 每代剩余减半 ｜ <code>lifespan*(0.8^gen)</code> 每代递减 20% ｜ <code>lifespan/gen</code> 按代数均分<br>' +
+        '运算符：<code>+ - * / %</code>、<code>^</code> 乘方、<code>_</code> 对数；函数：<code>abs ceil floor sqrt sq sign sin cos tan</code><br>' +
+        '注意：公式无运算符优先级，严格从左到右计算，需要优先级时必须加括号；结果限制在 0.05~600 秒；留空则沿用完整存活时间。'
+    ));
     this.data.push(new StringValue('碰撞技能', 'collision-skill', '')
         .setTooltip('初始抛射物碰撞时通过 SkillCastAPI 调用；发射者为施法者，命中实体为目标，留空不触发。')
     );
@@ -3138,10 +3314,14 @@ function MechanicRememberTargets()
 {
     this.super('Remember Targets', Type.MECHANIC, false);
 
-    this.description = '把当前目标保存到指定键下，供后续使用';
+    this.description = '把当前目标保存到指定键下，供后续使用。开启全局上下文时可按秒设置储存时长，目标死亡或失效后会被自动移除。';
 
     this.data.push(new StringValue('键名', 'key', 'target')
         .setTooltip('保存目标使用的唯一键，「记住目标」将用它来对目标施加后续效果。')
+    );
+
+    this.data.push(new AttributeValue('储存时长', 'seconds', 0, 0)
+        .setTooltip('全局保存的时长（秒），0 表示永不过期。仅在开启「全局上下文」时生效。')
     );
 }
 

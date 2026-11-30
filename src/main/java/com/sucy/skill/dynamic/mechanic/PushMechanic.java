@@ -26,7 +26,6 @@
  */
 package com.sucy.skill.dynamic.mechanic;
 
-import com.google.common.collect.ImmutableList;
 import com.sucy.skill.api.skills.SkillContext;
 import com.sucy.skill.dynamic.target.RememberTarget;
 import org.bukkit.Location;
@@ -85,9 +84,8 @@ public class PushMechanic extends MechanicComponent {
         return worked;
     }
 
+    /** 读取记住的目标，已失效（死亡 / 被移除）的会被清理掉 */
     public List<LivingEntity> remember(final SkillContext context, final LivingEntity caster, final String key) {
-        final Object data = context.get(caster, key, this.useGlobalContext);
-        //noinspection unchecked - proper skill setup should cause this to work
-        return data == null ? ImmutableList.of() : (List<LivingEntity>) data;
+        return RememberTarget.remember(context, caster, key, this.useGlobalContext);
     }
 }

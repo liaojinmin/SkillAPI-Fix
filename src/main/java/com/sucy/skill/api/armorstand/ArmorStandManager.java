@@ -60,4 +60,34 @@ public class ArmorStandManager {
             }
         }
     }
+
+    /**
+     * 按载体名称主动清理指定目标（玩家）名下的盔甲架。
+     *
+     * <p>名称对应 {@code ArmorStandCarrier#getDisplayName()}，即组件配置里的「载体名称」
+     * 在替换 {@code {player}} 等占位符之后的最终值，需完全一致才命中。</p>
+     *
+     * <p>只处理 {@code target} 的登记项，不会影响其他玩家；同一名称可能对应该目标下
+     * 多个盔甲架，全部清理。载体清理涉及发包，请在主线程调用。</p>
+     *
+     * @param target 目标实体（盔甲架归属方），null 时不做处理
+     * @param name   载体名称，null 或空串时不做处理
+     *
+     * @return 被清理的盔甲架数量
+     */
+    public static int cleanUpCarriersByName(@Nullable LivingEntity target, @Nullable String name) {
+        if (target == null || name == null || name.isEmpty()) {
+            return 0;
+        }
+        ArmorStandData data = instances.get(target);
+        if (data == null) {
+            return 0;
+        }
+        int removed = data.removeByName(name);
+        if (data.isEmpty()) {
+            // 使用 remove(key, value) 语义，避免并发下误删同一目标新建的登记项
+            instances.remove(target, data);
+        }
+        return removed;
+    }
 }

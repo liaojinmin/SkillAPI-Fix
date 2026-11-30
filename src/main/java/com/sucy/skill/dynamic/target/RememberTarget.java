@@ -31,7 +31,9 @@ import com.sucy.skill.api.skills.SkillContext;
 import com.sucy.skill.dynamic.DynamicSkill;
 import org.bukkit.entity.LivingEntity;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Applies a flag to each target
@@ -46,9 +48,62 @@ public class RememberTarget extends TargetComponent {
     }
 
     public List<LivingEntity> remember(final SkillContext context, final LivingEntity caster, final String key) {
-        final Object data = context.get(caster, key, this.useGlobalContext);
+        return remember(context, caster, key, this.useGlobalContext);
+    }
+
+    /**
+     * 读取保存的目标列表，并剔除已失效（死亡 / 被移除 / 跨世界卸载）的目标。
+     * <p>存在失效目标时会回写清理后的列表（全局层保留剩余期限）；全部失效时直接移除该键。</p>
+     *
+     * @param useGlobal 是否读取全局上下文
+     *
+     * @return 仍然有效的目标列表，没有时返回空列表
+     */
+    public static List<LivingEntity> remember(final SkillContext context, final LivingEntity caster,
+                                              final String key, final boolean useGlobal) {
+        final Object data = context.get(caster, key, useGlobal);
+        if (!(data instanceof List)) {
+            return ImmutableList.of();
+        }
         //noinspection unchecked - proper skill setup should cause this to work
-        return data == null ? ImmutableList.of() : (List<LivingEntity>) data;
+        final List<LivingEntity> stored = (List<LivingEntity>) data;
+        final int size = stored.size();
+        if (size == 0) {
+            return ImmutableList.of();
+        }
+
+        // 全部有效时不产生任何额外对象
+        List<LivingEntity> alive = null;
+        for (int i = 0; i < size; i++) {
+            final LivingEntity element = stored.get(i);
+            final boolean valid = element != null
+                    && element.isValid()
+                    && !element.isDead();
+            if (!valid && alive == null) {
+                alive = new ArrayList<>(size);
+                for (int j = 0; j < i; j++) {
+                    alive.add(stored.get(j));
+                }
+            } else if (valid && alive != null) {
+                alive.add(element);
+            }
+        }
+        if (alive == null) {
+            return stored;
+        }
+        if (alive.isEmpty()) {
+            // 全部失效：直接移除保存的记录
+            context.del(caster, key, useGlobal);
+            return ImmutableList.of();
+        }
+        if (useGlobal) {
+            // 回写时按剩余期限续存，-1 表示原本就是永久
+            final long remaining = SkillContext.getAtGlobalExpireIn(caster, key);
+            context.set(caster, key, alive, true, remaining, TimeUnit.MILLISECONDS);
+        } else {
+            context.set(caster, key, alive, false);
+        }
+        return alive;
     }
 
     @Override

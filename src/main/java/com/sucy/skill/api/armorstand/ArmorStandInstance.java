@@ -1,10 +1,12 @@
 package com.sucy.skill.api.armorstand;
 
 import com.sucy.skill.SkillAPI;
+import com.sucy.skill.dynamic.ArmorStandCarrier;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
@@ -83,6 +85,17 @@ public class ArmorStandInstance {
 
     public ArmorStandEntity getArmorStand() {
         return armorStand;
+    }
+
+    /**
+     * 载体显示名，对应 {@link ArmorStandCarrier#getDisplayName()}。
+     *
+     * @return 载体名称；载体缺失时返回 null
+     */
+    @Nullable
+    public String getCarrierName() {
+        ArmorStandCarrier carrier = armorStand.getArmorStandCarrier();
+        return carrier == null ? null : carrier.getDisplayName();
     }
 
     public LivingEntity getOwner() {

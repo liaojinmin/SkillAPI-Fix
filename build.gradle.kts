@@ -21,6 +21,10 @@ repositories {
     maven {
         url = uri("https://mvn.lumine.io/repository/maven-public/")
     }
+    maven {
+        url = uri("http://192.168.1.147:8081/repository/maven-public")
+        isAllowInsecureProtocol = true
+    }
 }
 
 apply<JavaPlugin>()
@@ -81,24 +85,75 @@ dependencies {
 
 }
 
+val publishVersion: String = if (project.hasProperty("build")) {
+    val buildValue = project.findProperty("build").toString()
+    if (buildValue.startsWith("task ")) version.toString() else "${version}-${buildValue}"
+} else {
+    version.toString()
+}
+val shortPublishTasks = setOf("publishNexus", "publishLocal")
+
 publishing {
+
     publications {
         create<MavenPublication>("maven") {
-            artifactId = rootProject.name
-            groupId = "com.sucy.skill"
-            version = (if (project.hasProperty("build")) {
-                var build = project.findProperty("build").toString()
-                if (build.startsWith("task ")) {
-                    build = "local"
-                }
-                "${project.version}-$build"
-            } else {
-                "${project.version}"
-            })
-            artifact(tasks.jar)
-            //artifact(shadowJar)
-            println("> Apply \"$groupId:$artifactId:$version\"")
+            artifactId = project.name
+            groupId = project.group.toString()
+            version = publishVersion
+            artifact(tasks.shadowJar)
+        }
+        create<MavenPublication>("mavenLocal") {
+            artifactId = project.name
+            groupId = project.group.toString()
+            version = "${publishVersion}-local"
+            artifact(tasks.shadowJar)
         }
     }
+    repositories {
+        maven {
+            name = "nexus"
+            url = uri("http://192.168.1.147:8081/repository/maven-snapshots/")
+            isAllowInsecureProtocol = true
+            credentials {
+                username = "neonstudio"
+                password = "866689"
+            }
+        }
+    }
+}
+// 隐藏 Gradle 自动生成的一堆发布任务，任务列表只保留下面两个短命令
+tasks.matching {
+    (it.name.startsWith("publish") || it.name.startsWith("generatePom") || it.name.startsWith("generateMetadata")) &&
+            it.name !in shortPublishTasks
+}.configureEach {
+    group = null
+}
+
+tasks.matching {
+    it.name in setOf(
+        "publish",
+        "publishToMavenLocal",
+        "publishAllPublicationsToNexusRepository",
+        "publishAllPublicationsToMavenLocalRepository",
+        "publishMavenPublicationToMavenLocal",
+        "publishMavenPublicationToMavenLocalRepository",
+        "publishMavenLocalPublicationToNexusRepository"
+    )
+}.configureEach {
+    enabled = false
+}
+
+tasks.register("publishNexus") {
+    group = "publishing"
+    description = "发布到远端仓库（版本不带 -local）"
+    dependsOn("publishMavenPublicationToNexusRepository")
+    doFirst { println("> Apply \"${project.group}:${project.name}:$publishVersion\"") }
+}
+
+tasks.register("publishLocal") {
+    group = "publishing"
+    description = "发布到本地仓库（版本必须带 -local）"
+    dependsOn("publishMavenLocalPublicationToMavenLocal")
+    doFirst { println("> Apply \"${project.group}:${project.name}:${publishVersion}-local\"") }
 }
 

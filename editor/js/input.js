@@ -49,8 +49,12 @@ function checkRequireValue(e) {
 	for (var i = 0; i < this.requireLists.length; i++) {
 		var requireData = this.requireLists[i];
 		var visible = false;
+		var current = this.value || this.selectedIndex;
 		for (var j = 0; j < requireData.values.length; j++) {
-			if (requireData.values[j] == (this.value || this.selectedIndex)) {
+			var required = requireData.values[j];
+			// 字符串比较忽略大小写：布尔选项加载后可能是 'true'，而需求列表写的是 'True'
+			if (required == current
+				|| (typeof required === 'string' && String(current).toLowerCase() === required.toLowerCase())) {
 				visible = true;
 			}
 		}
@@ -83,6 +87,30 @@ function setTooltip(text) {
 		this.tooltip = '[' + this.key + '] ' + text;
 	}
 	return this;
+}
+
+/**
+ * 数值外观的字符串转成数字，其余保持原样（供属性值导出使用）
+ */
+function asNumberIfNumeric(value) {
+	if (typeof value === 'number') return value;
+	var text = String(value);
+	if (/^[-+]?([0-9]+|[0-9]*\.[0-9]+|[0-9]+\.[0-9]*)$/.test(text)) return Number(text);
+	return value;
+}
+
+/**
+ * 统一取输入项的 [键, 值] 对，供新 YAML 写入器（stringifyYAML）使用。
+ * 大多数输入项只产生一个键值对；NoteValue（key 为 null）不产生配置；
+ * AttributeValue 通过自身的 getSavePairs 产生 base / scale 两个键。
+ *
+ * @param {Object} input - 输入项实例
+ * @returns {Array} [[key, value], ...]
+ */
+function inputSavePairs(input) {
+	if (typeof input.getSavePairs === 'function') return input.getSavePairs();
+	if (input.key === null || input.key === undefined) return [];
+	return [[input.key, input.getSaveValue()]];
 }
 
 /**
@@ -180,12 +208,10 @@ IndexListValue.prototype.update = function() {
 }
 
 /**
- * Retrieves the save string for the value
- *
- * @param {string} spacing - the spacing to go before the value
- */ 
-IndexListValue.prototype.getSaveString = function(spacing) {
-	return spacing + this.key + ": " + this.index + '\n';
+ * 导出为配置值（当前选中下标）
+ */
+IndexListValue.prototype.getSaveValue = function() {
+	return this.index;
 }
 
 /**
@@ -307,13 +333,17 @@ ListValue.prototype.update = function()
 }
 
 /**
- * Retrieves the save string for the value
- *
- * @param {string} spacing - the spacing to go before the value
- */ 
-ListValue.prototype.getSaveString = function(spacing)
-{	
-	return spacing + this.key + ": '" + this.value + "'\n";
+ * 导出为配置值：布尔选项（True / False，任意大小写）写成真正的布尔值，
+ * 'None' 表示的空选项写成空字符串，其余保持字符串
+ */
+ListValue.prototype.getSaveValue = function()
+{
+	if (this.value === 'None') return '';
+	if (typeof this.value === 'string' && YAML_BOOL_STRING_RE.test(this.value))
+	{
+		return this.value.toLowerCase() === 'true';
+	}
+	return this.value;
 }
 
 /**
@@ -322,6 +352,7 @@ ListValue.prototype.getSaveString = function(spacing)
  * @param {string} value - config string value
  */
 ListValue.prototype.load = function(value) {
+	if (typeof value === 'boolean') value = value ? 'True' : 'False';
 	this.value = value;
 }
 
@@ -436,15 +467,19 @@ AttributeValue.prototype.update = function() {
 }
 
 /**
- * Retrieves the save string for the value
+ * 属性值导出为 base / scale 两个键（mana-tick 只导出单键）
+ * 数值外观的字符串转成数字写出，避免 '1' 这类带引号输出
  *
- * @param {string} spacing - the spacing to go before the value
- */ 
-AttributeValue.prototype.getSaveString = function(spacing) {
-	if (this.key === "mana-tick") {
-		return spacing + this.key + ": " + this.base + "\n"
+ * @returns {Array} [[key, value], ...]
+ */
+AttributeValue.prototype.getSavePairs = function() {
+	if (this.key === 'mana-tick') {
+		return [[this.key, asNumberIfNumeric(this.base)]];
 	}
-	return spacing + this.key + "-base: " + this.base + "\n" + spacing + this.key + "-scale: " + this.scale + "\n";
+	return [
+		[this.key + '-base', asNumberIfNumeric(this.base)],
+		[this.key + '-scale', asNumberIfNumeric(this.scale)]
+	];
 }
 
 AttributeValue.prototype.loadValue = function(value) {
@@ -559,12 +594,10 @@ DoubleValue.prototype.update = function()
 }
 
 /**
- * Retrieves the save string for the value
- *
- * @param {string} spacing - the spacing to go before the value
- */ 
-DoubleValue.prototype.getSaveString = function(spacing) {
-	return spacing + this.key + ": " + this.value + "\n";
+ * 导出为配置值（数字）
+ */
+DoubleValue.prototype.getSaveValue = function() {
+	return this.value;
 }
 
 /**
@@ -668,13 +701,11 @@ IntValue.prototype.update = function() {
 }
 
 /**
- * Retrieves the save string for the value
- *
- * @param {string} spacing - the spacing to go before the value
- */ 
-IntValue.prototype.getSaveString = function(spacing)
+ * 导出为配置值（数字）
+ */
+IntValue.prototype.getSaveValue = function()
 {
-	return spacing + this.key + ": " + this.value + "\n";
+	return this.value;
 }
 
 /**
@@ -776,19 +807,11 @@ StringValue.prototype.update = function()
 }
 
 /**
- * Retrieves the save string for the value
- *
- * @param {string} spacing - the spacing to go before the value
- */ 
-StringValue.prototype.getSaveString = function(spacing)
-{	
-	var enclosing = "'";
-	if (this.value.indexOf("'") >= 0)
-	{
-		if (this.value.indexOf('"') >= 0) this.value = this.value.replace("'", "");
-		else enclosing = '"';
-	}
-	return spacing + this.key + ": " + enclosing + this.value + enclosing + "\n";
+ * 导出为配置值（字符串，由写入器决定是否需要引号）
+ */
+StringValue.prototype.getSaveValue = function()
+{
+	return (this.value === null || this.value === undefined) ? '' : String(this.value);
 }
 
 /**
@@ -798,8 +821,42 @@ StringValue.prototype.getSaveString = function(spacing)
  */
 StringValue.prototype.load = function(value)
 {
-	this.value = value;
+	if (value === null || value === undefined) this.value = '';
+	else if (typeof value === 'object') this.value = '';
+	else this.value = String(value);
 }
+
+/**
+ * 表单内的纯说明块：只渲染 HTML 说明，不读写任何配置项。
+ * 用于在属性面板里给出写法参考（公式、枚举含义等）。
+ *
+ * @param {string} html - 说明内容，允许 HTML
+ * @constructor
+ */
+function NoteValue(html) {
+	this.html = html;
+	this.key = null;
+	this.hidden = false;
+}
+
+NoteValue.prototype.dupe = function() {
+	return new NoteValue(this.html);
+}
+
+NoteValue.prototype.requireValue = function() {
+	return this;
+}
+
+NoteValue.prototype.applyRequireValues = function() { }
+
+NoteValue.prototype.createHTML = function(target) {
+	var note = document.createElement('div');
+	note.className = 'formNote';
+	note.innerHTML = this.html;
+	target.appendChild(note);
+}
+
+NoteValue.prototype.update = function() { }
 
 /**
  * Represents a fixed string value
@@ -900,24 +957,11 @@ StringListValue.prototype.update = function()
 }
 
 /**
- * Retrieves the save string for the value
- *
- * @param {string} spacing - the spacing to go before the value
- */ 
-StringListValue.prototype.getSaveString = function(spacing)
-{	
-	var result = spacing + this.key + ':\n';
-	for (var i = 0; i < this.value.length; i++)
-	{
-		var enclosing = "'";
-		if (this.value[i].indexOf("'") >= 0)
-		{
-			if (this.value[i].indexOf('"') >= 0) this.value[i] = this.value[i].replace("'", "");
-			else enclosing = '"';
-		}
-		result += spacing + "- " + enclosing + this.value[i] + enclosing + "\n";
-	}
-	return result;
+ * 导出为配置值（字符串数组，由写入器决定每项是否需要引号）
+ */
+StringListValue.prototype.getSaveValue = function()
+{
+	return this.value;
 }
 
 /**
@@ -1072,24 +1116,11 @@ MultiListValue.prototype.update = function()
 }
 
 /**
- * Retrieves the save string for the value
- *
- * @param {string} spacing - the spacing to go before the value
- */ 
-MultiListValue.prototype.getSaveString = function(spacing)
-{	
-	var result = spacing + this.key + ':\n';
-	for (var i = 0; i < this.values.length; i++)
-	{
-		var enclosing = "'";
-		if (this.values[i].indexOf("'") >= 0)
-		{
-			if (this.values[i].indexOf('"') >= 0) this.values[i] = this.values[i].replace("'", "");
-			else enclosing = '"';
-		}
-		result += spacing + "- " + enclosing + this.values[i] + enclosing + "\n";
-	}
-	return result;
+ * 导出为配置值（已选字符串数组，由写入器决定每项是否需要引号）
+ */
+MultiListValue.prototype.getSaveValue = function()
+{
+	return this.values;
 }
 
 /**
@@ -1216,14 +1247,11 @@ ByteListValue.prototype.update = function()
 }
 
 /**
- * Retrieves the save string for the value
- *
- * @param {string} spacing - the spacing to go before the value
- */ 
-ByteListValue.prototype.getSaveString = function(spacing)
-{	
-	var result = spacing + this.key + ': ' + this.value + '\n';
-	return result;
+ * 导出为配置值（位掩码数字）
+ */
+ByteListValue.prototype.getSaveValue = function()
+{
+	return this.value;
 }
 
 /**

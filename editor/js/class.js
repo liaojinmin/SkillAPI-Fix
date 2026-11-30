@@ -87,6 +87,11 @@ Class.prototype.updateAttribs = function(i)
  */
 Class.prototype.createFormHTML = function()
 {
+	// 切换编辑对象前，先把上一个组件未确认的修改写回数据
+	if (formOwner !== this && typeof commitFormEdit === 'function') {
+		commitFormEdit();
+	}
+
 	var form = document.createElement('form');
 	
 	var header = document.createElement('h4');
@@ -153,6 +158,8 @@ Class.prototype.createFormHTML = function()
 	var target = document.getElementById('classForm');
 	target.innerHTML = '';
 	target.appendChild(form);
+	this.form = form;
+	formOwner = this;
 };
 
 /**
@@ -170,6 +177,8 @@ Class.prototype.update = function()
 			break;
 		}
 	}
+	// 已被删除的职业不再回写，避免自动保存时访问不存在的列表项
+	if (index === undefined || !list[index]) return;
 	var prevName = this.data[0].value;
 	for (var j = 0; j < this.data.length; j++)
 	{
@@ -184,26 +193,28 @@ Class.prototype.update = function()
 
 /**
  * Creates and returns a save string for the class
- */ 
+ */
 Class.prototype.getSaveString = function()
 {
-	var saveString = '';
-	
-	saveString += this.data[0].value + ":\n";
+	var node = {};
+	var attrs = {};
 	for (var i = 0; i < this.data.length; i++)
 	{
-		if (this.data[i] instanceof AttributeValue) continue;
-		saveString += this.data[i].getSaveString('  ');
-	}
-	saveString += '  attributes:\n';
-	for (var i = 0; i < this.data.length; i++)
-	{
-		if (this.data[i] instanceof AttributeValue)
+		var input = this.data[i];
+		if (input instanceof AttributeValue)
 		{
-			saveString += this.data[i].getSaveString('    ');
+			var attrPairs = input.getSavePairs();
+			for (var p = 0; p < attrPairs.length; p++) attrs[attrPairs[p][0]] = attrPairs[p][1];
+			continue;
 		}
+		var pairs = inputSavePairs(input);
+		for (var q = 0; q < pairs.length; q++) node[pairs[q][0]] = pairs[q][1];
 	}
-	return saveString;
+	node.attributes = attrs;
+
+	var root = {};
+	root[this.data[0].value] = node;
+	return stringifyYAML(root);
 };
 
 /**

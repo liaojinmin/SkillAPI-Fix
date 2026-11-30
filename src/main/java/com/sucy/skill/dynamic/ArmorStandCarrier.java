@@ -93,7 +93,7 @@ public class ArmorStandCarrier extends CarrierBase {
 
     public void addItemsStack(ItemStack itemStack) {
         this.itemStack = itemStack;
-        registerSpawn(it -> {
+        registerSpawnCallback(it -> {
             PacketAPI.INSTANCE.getEntityOperatorHandler().sendEquipment(it, getEntityId(), EquipmentSlot.HEAD, itemStack);
         });
 

@@ -1,4 +1,5 @@
 /* ==========================================================================
+
    组件树样式
    --------------------------------------------------------------------------
    DOM 由 component.js 的 createBuilderHTML() 生成，类名不可更改：
@@ -8,7 +9,9 @@
 .componentWrapper {
 	display: block;
 	float: none;
-	max-width: 100%;
+	/* 与 .component 卡片保持一致的限宽（--tree-w 由 JS 按最长组件名实时计算），
+	   虚线插入槽等子区域内容不会超宽 */
+	max-width: min(var(--tree-w, 680px), 100%);
 }
 
 .component {
@@ -18,46 +21,63 @@
 	align-items: center;
 	gap: 6px;
 	width: auto;
-	max-width: 680px;
+	/* 默认 680px；组件名称过长时由 --tree-w 统一拉宽全部卡片 */
+	max-width: min(var(--tree-w, 680px), 100%);
 	height: auto;
 	min-height: 44px;
 	margin: 7px 0;
 	padding: 8px 10px 8px 14px;
 	font: 14px var(--font);
-	background: var(--panel-2);
+	background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel-deep) 100%);
 	border: 1px solid var(--border);
 	border-left: 3px solid var(--border-2);
 	border-radius: var(--radius);
-	transition: background-color .15s, border-color .15s;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, .16);
+	transition: background-color .15s, border-color .15s, box-shadow .15s;
 }
 
 .component:hover {
-	background: #1f2733;
+	background: var(--comp-hover);
 	border-color: var(--border-2);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, .22);
 }
 
 /* 当前正在编辑的组件 */
 .component.selected {
 	box-shadow: 0 0 0 2px rgba(76, 141, 255, .45);
-	background: #202a3a;
+	background: var(--comp-selected);
 }
 
-/* 拖拽落点指示 */
+/* 拖拽落点：放入（into）为整卡描边，与前插/后插的指示线区分 */
 .component.dropTarget {
-	box-shadow: inset 0 -2px 0 var(--accent-2);
-	background: #1f2a3b;
+	box-shadow: inset 0 0 0 2px rgba(76, 141, 255, .5);
+	background: var(--comp-selected);
 }
 
-/* 拖拽手柄 */
+/* 拖拽三态落点指示（前插 / 后插） */
+.component.dropBefore {
+	box-shadow: inset 0 3px 0 var(--accent-2);
+}
+
+.component.dropAfter {
+	box-shadow: inset 0 -3px 0 var(--accent-2);
+}
+
+/* 拖拽手柄（SVG 六点 grips 图标） */
 .dragGrip {
 	flex: 0 0 auto;
-	width: 12px;
-	font-size: 15px;
-	line-height: 1;
-	text-align: center;
-	color: #4b5568;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	color: var(--muted);
 	cursor: grab;
 	user-select: none;
+}
+
+.dragGrip svg {
+	width: 13px;
+	height: 13px;
 }
 
 .component:hover .dragGrip {
@@ -110,41 +130,64 @@
 	background: rgba(255, 255, 255, .07);
 }
 
-/* 类型标签 */
-.triggerLabel:before {
-	content: "触发器 ·";
-	margin-right: 4px;
-	font-weight: 600;
+/* 类型标签：胶囊样式 */
+.component h3::before {
+	display: inline-block;
+	padding: 1px 8px;
+	margin-right: 8px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: .05em;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	vertical-align: 1px;
+}
+
+.triggerLabel::before {
+	content: "触发器";
 	color: var(--trigger);
+	border-color: rgba(255, 123, 114, .45);
+	background: rgba(255, 123, 114, .12);
 }
 
-.targetLabel:before {
-	content: "目标 ·";
-	margin-right: 4px;
-	font-weight: 600;
+.targetLabel::before {
+	content: "目标";
 	color: var(--target);
+	border-color: rgba(63, 208, 127, .45);
+	background: rgba(63, 208, 127, .12);
 }
 
-.conditionLabel:before {
-	content: "条件 ·";
-	margin-right: 4px;
-	font-weight: 600;
+.conditionLabel::before {
+	content: "条件";
 	color: var(--condition);
+	border-color: rgba(91, 157, 255, .45);
+	background: rgba(91, 157, 255, .12);
 }
 
-.mechanicLabel:before {
-	content: "组件 ·";
-	margin-right: 4px;
-	font-weight: 600;
+.mechanicLabel::before {
+	content: "组件";
 	color: var(--mechanic);
+	border-color: rgba(181, 133, 255, .45);
+	background: rgba(181, 133, 255, .12);
 }
 
-/* 子组件缩进 */
+/* 子组件缩进：清晰的树形引导虚线 */
 .componentChildren {
 	display: block;
-	margin-left: 14px;
-	padding-left: 14px;
-	border-left: 1px dashed #2c3644;
+	margin-left: 20px;
+	padding-left: 13px;
+	border-left: 1px dashed var(--tree-line);
+}
+
+/* 图标按钮默认弱化，悬停卡片时显现 */
+.component .builderButton.smallButton {
+	opacity: .45;
+	transition: opacity .15s, background-color .15s, border-color .15s;
+}
+
+.component:hover .builderButton.smallButton,
+.component.selected .builderButton.smallButton {
+	opacity: 1;
 }
 
 /* 树中的按钮 */
@@ -159,7 +202,7 @@
 	padding: 0 11px;
 	font: 600 13px var(--font);
 	color: var(--text);
-	background: #26303e;
+	background: var(--btn);
 	border: 1px solid transparent;
 	border-radius: 7px;
 	cursor: pointer;
@@ -167,24 +210,98 @@
 }
 
 .builderButton:hover {
-	background: #334055;
+	background: var(--btn-hover);
 	border-color: var(--border-2);
 }
 
-/* 图标按钮：保持 32px 以匹配内联背景图 */
+/* 图标按钮（SVG 内容居中） */
 .smallButton {
 	width: 32px;
 	min-width: 32px;
 	height: 32px;
 	padding: 0;
-	background-color: #26303e;
+	background-color: var(--btn);
+}
+
+.builderButton svg {
+	width: 15px;
+	height: 15px;
 }
 
 .smallButton:hover {
-	background-color: #334055;
+	background-color: var(--btn-hover);
 }
 
-/* 删除按钮的内联背景是红色底，这里只补圆角与描边 */
+/* 删除按钮：淡红底 + 红色图标，悬停转为实心警示 */
 .smallButton.cancelButton {
-	background-color: #b32227;
+	color: var(--danger-text);
+	background: var(--danger-bg);
+	border: 1px solid var(--danger-border);
+}
+
+/* 上移 / 下移按钮 */
+.moveButton {
+	color: var(--muted);
+}
+
+.moveButton:hover {
+	color: var(--text);
+}
+
+/* 子区域底部的虚线插入槽 */
+.addSlot {
+	margin: 6px 0 10px;
+	padding: 7px 12px;
+	text-align: center;
+	font: 600 13px var(--font);
+	color: var(--muted);
+	background: rgba(76, 141, 255, .03);
+	border: 1px dashed var(--border-2);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	opacity: .75;
+	transition: opacity .15s, color .15s, border-color .15s, background-color .15s;
+}
+
+.addSlot:hover {
+	opacity: 1;
+	color: var(--text);
+	border-color: var(--accent-2);
+	background: rgba(76, 141, 255, .08);
+}
+
+/* 组件树宽度测量的离屏探针：实测标签文本自然宽度，不参与布局，
+   避免"卡片宽度 → scrollWidth → --tree-w → 卡片宽度"的回流反馈振荡 */
+.treeWidthProbe {
+	position: fixed;
+	left: -9999px;
+	top: 0;
+	visibility: hidden;
+	pointer-events: none;
+	white-space: nowrap;
+}
+
+.treeWidthProbe .probeText {
+	display: inline-block;
+	white-space: nowrap;
+	padding: 0 7px;
+	font-size: 14px;
+	font-weight: 600;
+	font-family: var(--font);
+	letter-spacing: normal;
+}
+
+/* 与 .component h3::before 类型胶囊同尺寸的占位（取最宽的"触发器"），
+   生成内容不占 textContent，但占布局宽度，必须计入 */
+.treeWidthProbe .probeCapsule {
+	display: inline-block;
+	padding: 1px 8px;
+	margin-right: 8px;
+	font-size: 11px;
+	font-weight: 700;
+	font-style: normal;
+	letter-spacing: .05em;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	vertical-align: 1px;
 }

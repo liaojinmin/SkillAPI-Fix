@@ -4,6 +4,7 @@ import com.sucy.skill.SkillAPI;
 import com.sucy.skill.api.armorstand.ArmorStandEntity;
 import com.sucy.skill.api.armorstand.ArmorStandInstance;
 import com.sucy.skill.api.armorstand.ArmorStandManager;
+import com.sucy.skill.api.event.ArmorStandSpawnEvent;
 import com.sucy.skill.api.skills.SkillContext;
 import com.sucy.skill.dynamic.ArmorStandCarrier;
 import com.sucy.skill.task.RemoveTask;
@@ -115,7 +116,9 @@ public class ArmorStandMechanic extends MechanicComponent {
             }
             keys.add(instance.indexID);
             armorStandCarrier.setDead(false);
-
+            Bukkit.getScheduler().runTask(SkillAPI.singleton(), () -> {
+                Bukkit.getPluginManager().callEvent(new ArmorStandSpawnEvent(entity, caster, loc));
+            });
             instance.setRunnable(it ->
                     Bukkit.getScheduler().runTask(SkillAPI.singleton(), () -> {
                         if (it.get()) {

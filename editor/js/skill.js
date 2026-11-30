@@ -92,6 +92,11 @@ Skill.prototype.apply = function()
  */
 Skill.prototype.createFormHTML = function()
 {
+	// 切换编辑对象前，先把上一个组件未确认的修改写回数据
+	if (formOwner !== this && typeof commitFormEdit === 'function') {
+		commitFormEdit();
+	}
+
 	var form = document.createElement('form');
 	
 	var header = document.createElement('h4');
@@ -123,6 +128,8 @@ Skill.prototype.createFormHTML = function()
 	var target = document.getElementById('skillForm');
 	target.innerHTML = '';
 	target.appendChild(form);
+	this.form = form;
+	formOwner = this;
 }
 
 Skill.prototype.createEditButton = function(form) {
@@ -153,6 +160,8 @@ Skill.prototype.update = function() {
 			break;
 		}
 	}
+	// 已被删除的技能不再回写，避免自动保存时访问不存在的列表项
+	if (index === undefined || !list[index]) return;
 	var prevName = this.data[0].value;
 	for (var j = 0; j < this.data.length; j++) {
 		this.data[j].update();
@@ -180,30 +189,41 @@ Skill.prototype.usingTrigger = function(trigger) {
 
 /**
  * Creates and returns a save string for the skill
- */ 
+ */
 Skill.prototype.getSaveString = function() {
-	var saveString = '';
-	
-	saveString += this.data[0].value + ":\n";
+	// 导出前先提交属性面板中未确认的修改，避免导出旧值
+	if (typeof commitFormEdit === 'function') {
+		commitFormEdit();
+	}
+
+	var node = {};
+	var attrs = {};
 	for (var i = 0; i < this.data.length; i++)
 	{
-		if (isAttribute(this.data[i])) continue;
-		saveString += this.data[i].getSaveString('  ');
-	}
-	saveString += '  attributes:\n';
-	for (var i = 0; i < this.data.length; i++) {
-		if (isAttribute(this.data[i])) {
-			saveString += this.data[i].getSaveString('    ');
+		var input = this.data[i];
+		var pairs = inputSavePairs(input);
+		if (isAttribute(input))
+		{
+			for (var p = 0; p < pairs.length; p++) attrs[pairs[p][0]] = pairs[p][1];
+			continue;
 		}
+		for (var q = 0; q < pairs.length; q++) node[pairs[q][0]] = pairs[q][1];
 	}
+	node.attributes = attrs;
+
 	if (this.components.length > 0) {
-		saveString += '  components:\n';
 		saveIndex = 0;
-		for (var i = 0; i < this.components.length; i++) {
-			saveString += this.components[i].getSaveString('    ');
+		var components = {};
+		for (var j = 0; j < this.components.length; j++) {
+			var component = this.components[j];
+			components[component.getSaveKey()] = component.getSaveNode();
 		}
+		node.components = components;
 	}
-	return saveString;
+
+	var root = {};
+	root[this.data[0].value] = node;
+	return stringifyYAML(root);
 }
 
 function isAttribute(input) {
